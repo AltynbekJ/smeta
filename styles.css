@@ -113,6 +113,19 @@ textarea {
   outline-offset: 2px;
 }
 
+.field-error {
+  display: block;
+  margin-top: 3px;
+  color: #a6202a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.field-error:empty {
+  position: absolute;
+}
+
 .items {
   width: 100%;
   border-collapse: collapse;
@@ -215,6 +228,25 @@ textarea {
 .action-status {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.copy-notice {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.copy-notice:not(:empty) {
+  padding: 14px 26px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 6px 22px #182b2726;
 }
 
 #draft-status:not(:empty), .copy-fallback {

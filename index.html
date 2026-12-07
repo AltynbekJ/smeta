@@ -31,7 +31,8 @@
         </label>
         <label class="screen-only">
           Номер сметы
-          <input type="text" id="estimate-number">
+          <input type="text" id="estimate-number" inputmode="numeric" pattern="[0-9]*" aria-describedby="estimate-number-error">
+          <span class="field-error screen-only" id="estimate-number-error" aria-live="polite"></span>
         </label>
         <label class="screen-only">
           Дата
@@ -59,11 +60,13 @@
       <div class="pricing screen-only">
         <label>
           Скидка, %
-          <input id="discount-rate" type="text" inputmode="decimal" value="0">
+          <input id="discount-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-describedby="discount-rate-error">
+          <span class="field-error screen-only" id="discount-rate-error" aria-live="polite"></span>
         </label>
         <label>
           НДС, %
-          <input id="vat-rate" type="text" inputmode="decimal" value="0">
+          <input id="vat-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-describedby="vat-rate-error">
+          <span class="field-error screen-only" id="vat-rate-error" aria-live="polite"></span>
         </label>
         <label>
           Валюта
@@ -112,8 +115,8 @@
         <button class="print-button" id="print-estimate" type="button">Сохранить PDF</button>
         <button id="copy-estimate" type="button">Скопировать для WhatsApp</button>
         <button id="new-estimate" type="button">Новая смета</button>
-        <span class="action-status" id="copy-status" role="status"></span>
       </div>
+      <span class="copy-notice" id="copy-status" role="status"></span>
       <p class="action-status" id="draft-status" role="status"></p>
       <div class="copy-fallback" id="copy-fallback" hidden>
         <label for="copy-text">Скопируйте текст сметы вручную</label>
@@ -132,8 +135,9 @@
       </td>
       <td role="cell">
         <span class="mobile-label" aria-hidden="true">Количество</span>
-        <input class="quantity" type="text" inputmode="decimal" aria-label="Количество">
+        <input class="quantity" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Количество">
         <span class="print-only print-value"></span>
+        <span class="field-error screen-only" aria-live="polite"></span>
       </td>
       <td role="cell">
         <span class="mobile-label" aria-hidden="true">Единица</span>
@@ -146,8 +150,9 @@
       </td>
       <td role="cell">
         <span class="mobile-label price-label" aria-hidden="true">Цена, ₸</span>
-        <input class="price" type="text" inputmode="decimal" aria-labelledby="price-heading">
+        <input class="price" type="text" inputmode="numeric" pattern="[0-9]*" aria-labelledby="price-heading">
         <span class="print-only print-value"></span>
+        <span class="field-error screen-only" aria-live="polite"></span>
       </td>
       <td class="sum-cell" role="cell">
         <span class="mobile-label" aria-hidden="true">Сумма</span>

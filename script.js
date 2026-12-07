@@ -19,6 +19,8 @@ const copyStatus = document.querySelector("#copy-status");
 const copyFallback = document.querySelector("#copy-fallback");
 const copyText = document.querySelector("#copy-text");
 const draftKey = "smeta-draft";
+const digitValues = new WeakMap();
+const nonDigit = /[^0-9]/;
 const draftFields = [
   sender, document.querySelector("#recipient"), estimateNumber, dateInput,
   discountRate, vatRate, currency, document.querySelector("#comment"),
@@ -37,6 +39,7 @@ const unitFormatter = new Intl.NumberFormat("ru-RU", {
 });
 let copyTimer;
 let copyRequest = 0;
+let itemId = 0;
 
 function currentDate() {
   const today = new Date();
@@ -49,14 +52,17 @@ const defaultFields = Object.fromEntries(draftFields.map(field => [field.id, fie
 defaultFields[dateInput.id] = currentDate();
 
 function readNumber(input) {
-  const value = input.value.trim();
-  const decimalNumber = /^[+-]?(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d*)?|[.,]\d+)$/;
-  if (!decimalNumber.test(value)) {
-    return 0;
-  }
-
-  const number = Number(value.replace(/[ \u00a0\u202f]/g, "").replace(",", "."));
+  const number = input.validity.patternMismatch ? 0 : Number(input.value);
   return Number.isFinite(number) ? number : 0;
+}
+
+function showDigitError(input, rejected) {
+  const error = input.parentElement.querySelector(".field-error");
+  const message = rejected ? "Можно вводить только цифры" : "";
+
+  if (error.textContent !== message) {
+    error.textContent = message;
+  }
 }
 
 function formatMoney(amount) {
@@ -94,17 +100,36 @@ function updateTotals() {
   total.textContent = formatMoney(roundMoney(afterDiscount + vat));
 }
 
-function setFieldValue(field, value) {
+function setFieldValue(field, value, legacy = false) {
   if (typeof value === "string" &&
       (!field.options || Array.from(field.options).some(option => option.value === value))) {
-    field.value = value;
+    if (!field.matches("input[pattern]")) {
+      field.value = value;
+      return;
+    }
+
+    if (legacy) {
+      const trimmed = value.trim();
+      if (/^(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)$/.test(trimmed)) {
+        value = trimmed.replace(/[ \u00a0\u202f]/g, "");
+      }
+    }
+    field.value = nonDigit.test(value) ? "" : value;
   }
 }
 
-function addItem(item = {}) {
+function addItem(item = {}, legacy = false) {
   const row = itemTemplate.content.firstElementChild.cloneNode(true);
+  itemId++;
   for (const [key, selector] of Object.entries(itemFields)) {
-    setFieldValue(row.querySelector(selector), item?.[key]);
+    const field = row.querySelector(selector);
+    setFieldValue(field, item?.[key], legacy);
+    if (field.matches("input[pattern]")) {
+      const error = field.parentElement.querySelector(".field-error");
+      error.id = `item-${itemId}-${key}-error`;
+      field.setAttribute("aria-describedby", error.id);
+      digitValues.set(field, field.value);
+    }
   }
   row.querySelector(".price-label").textContent = priceHeading.textContent;
   row.querySelector(".line-total").textContent = formatMoney(0);
@@ -124,7 +149,7 @@ function saveDraft() {
   ));
 
   try {
-    localStorage.setItem(draftKey, JSON.stringify({ fields, items }));
+    localStorage.setItem(draftKey, JSON.stringify({ version: 2, fields, items }));
     draftStatus.textContent = "";
   } catch {
     draftStatus.textContent = "Браузер не смог сохранить черновик.";
@@ -149,19 +174,24 @@ function updateCurrency() {
 }
 
 function loadDraft(draft) {
+  const legacy = Array.isArray(draft?.items) && draft.version === undefined;
   for (const field of draftFields) {
     setFieldValue(field, defaultFields[field.id]);
-    setFieldValue(field, draft?.fields?.[field.id]);
+    setFieldValue(field, draft?.fields?.[field.id], legacy);
+    if (field.matches("input[pattern]")) {
+      digitValues.set(field, field.value);
+      showDigitError(field, false);
+    }
   }
   rows.replaceChildren();
   for (const item of draft?.items ?? [{}]) {
-    addItem(item);
+    addItem(item, legacy);
   }
   updateCurrency();
 }
 
 function estimateTitle() {
-  const number = estimateNumber.value.trim();
+  const number = estimateNumber.validity.patternMismatch ? "" : estimateNumber.value;
   const date = dateInput.value.split("-").reverse().join(".");
   return `Смета № ${number || "___"} от ${date || "___"}`;
 }
@@ -170,7 +200,8 @@ function preparePrint() {
   document.querySelector("#print-title").textContent = estimateTitle();
 
   for (const printValue of document.querySelectorAll(".print-value")) {
-    printValue.textContent = printValue.previousElementSibling.value;
+    const field = printValue.previousElementSibling;
+    printValue.textContent = field.validity.patternMismatch ? "0" : field.value;
   }
 }
 
@@ -226,7 +257,7 @@ async function copyEstimate() {
   }
 
   if (request === copyRequest) {
-    copyStatus.textContent = "Скопировано ✓";
+    copyStatus.textContent = "Сохранено";
     copyTimer = setTimeout(() => {
       copyStatus.textContent = "";
     }, 2000);
@@ -238,9 +269,9 @@ function newEstimate() {
     return;
   }
 
-  const match = estimateNumber.value.trim().match(/^(.*?)(\d+)$/);
-  const nextNumber = match
-    ? match[1] + String(BigInt(match[2]) + 1n).padStart(match[2].length, "0")
+  const number = estimateNumber.value;
+  const nextNumber = number
+    ? String(BigInt(number) + 1n).padStart(number.length, "0")
     : "1";
   clearCopyFeedback();
   loadDraft({ fields: { [estimateNumber.id]: nextNumber, [dateInput.id]: currentDate() } });
@@ -256,6 +287,38 @@ addButton.addEventListener("click", addPosition);
 discountRate.addEventListener("input", updateTotals);
 vatRate.addEventListener("input", updateTotals);
 currency.addEventListener("change", updateCurrency);
+
+function blockNonDigitInput(event) {
+  const field = event.target;
+  if (!digitValues.has(field) || !event.cancelable) {
+    return;
+  }
+
+  const text = event.data ?? event.dataTransfer?.getData("text/plain") ??
+    event.clipboardData?.getData("text/plain") ?? "";
+  if (nonDigit.test(text)) {
+    event.preventDefault();
+    showDigitError(field, true);
+  }
+}
+
+estimate.addEventListener("beforeinput", blockNonDigitInput);
+estimate.addEventListener("paste", blockNonDigitInput);
+// Restore the value before totals and autosave see a non-cancelable edit.
+estimate.addEventListener("input", (event) => {
+  const field = event.target;
+  if (!digitValues.has(field)) {
+    return;
+  }
+
+  const rejected = nonDigit.test(field.value);
+  if (rejected) {
+    field.value = digitValues.get(field);
+  } else {
+    digitValues.set(field, field.value);
+  }
+  showDigitError(field, rejected);
+}, true);
 
 estimate.addEventListener("input", (event) => {
   if (event.target.matches("input, textarea:not([readonly])")) {
