@@ -78,7 +78,7 @@ h2 {
   font-weight: 600;
 }
 
-input, select, button {
+input, select, textarea, button {
   min-height: 44px;
   min-width: 44px;
   border: 1px solid var(--control-border);
@@ -86,7 +86,7 @@ input, select, button {
   font: inherit;
 }
 
-input, select {
+input, select, textarea {
   width: 100%;
   max-width: 100%;
   padding: 8px 10px;
@@ -97,6 +97,15 @@ input, select {
 
 button {
   cursor: pointer;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+.print-only {
+  display: none;
 }
 
 :focus-visible {
@@ -166,7 +175,7 @@ button {
   color: var(--accent);
 }
 
-.add-button {
+.add-button, .print-button {
   margin-top: 16px;
   padding: 8px 15px;
   border-color: var(--accent);
@@ -175,7 +184,7 @@ button {
   font-weight: 600;
 }
 
-.add-button:hover {
+.add-button:hover, .print-button:hover {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
 }
@@ -235,7 +244,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .estimate {
     width: calc(100% - 24px);
   }
@@ -288,8 +297,124 @@ button {
   }
 }
 
-@media (max-width: 420px) {
+@media screen and (max-width: 420px) {
   .details {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  :root {
+    color: #000;
+    background: #fff;
+    font-size: 11pt;
+  }
+
+  .page-header, .screen-only, .details .screen-only, input, select, textarea, button {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .estimate {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-title {
+    margin-bottom: 6mm;
+    font-size: 20pt;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .card {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .card + .card {
+    margin-top: 5mm;
+  }
+
+  h2 {
+    margin-bottom: 2mm;
+    font-size: 12pt;
+    break-after: avoid;
+  }
+
+  .details {
+    gap: 3mm 6mm;
+    break-inside: avoid;
+  }
+
+  .details label, .items th, .summary dt, .total output {
+    color: inherit;
+  }
+
+  .details .print-value {
+    font-size: 11pt;
+    font-weight: 400;
+  }
+
+  .items thead {
+    display: table-header-group;
+  }
+
+  .items tr {
+    break-inside: avoid;
+  }
+
+  .items :is(th, td) {
+    padding: 2mm;
+    border: 1px solid #777;
+    overflow-wrap: anywhere;
+  }
+
+  .items :is(th, td):first-child {
+    padding-inline-start: 2mm;
+  }
+
+  .total {
+    width: 80mm;
+    max-width: 100%;
+    margin-inline-start: auto;
+    break-inside: avoid;
+  }
+
+  .summary {
+    gap: 1mm;
+    margin-bottom: 2mm;
+  }
+
+  .total-payable {
+    gap: 2mm;
+    padding-top: 2mm;
+    border-top: 1px solid #777;
+  }
+
+  .total output {
+    font-size: 14pt;
+  }
+
+  .print-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .signature {
+    margin-top: 8mm;
+    break-inside: avoid;
   }
 }

@@ -14,6 +14,7 @@
       <h1>Смета за 5 минут</h1>
       <p>Добавьте позиции, а смета сама посчитает сумму к оплате.</p>
     </header>
+    <h1 class="print-only print-title" id="print-title">Смета</h1>
 
     <section class="card" aria-labelledby="details-heading">
       <h2 id="details-heading">Реквизиты</h2>
@@ -21,16 +22,18 @@
         <label>
           От кого
           <input type="text" id="sender">
+          <span class="print-only print-value"></span>
         </label>
         <label>
           Для кого
           <input type="text" id="recipient">
+          <span class="print-only print-value"></span>
         </label>
-        <label>
+        <label class="screen-only">
           Номер сметы
           <input type="text" id="estimate-number">
         </label>
-        <label>
+        <label class="screen-only">
           Дата
           <input type="date" id="estimate-date">
         </label>
@@ -47,13 +50,13 @@
             <th scope="col" role="columnheader">Единица</th>
             <th scope="col" role="columnheader" id="price-heading">Цена, ₸</th>
             <th scope="col" role="columnheader">Сумма</th>
-            <th scope="col" role="columnheader" aria-label="Действие"></th>
+            <th class="screen-only" scope="col" role="columnheader" aria-label="Действие"></th>
           </tr>
         </thead>
         <tbody id="item-rows" role="rowgroup"></tbody>
       </table>
       <button class="add-button" id="add-item" type="button">+ Добавить позицию</button>
-      <div class="pricing">
+      <div class="pricing screen-only">
         <label>
           Скидка, %
           <input id="discount-rate" type="text" inputmode="decimal" value="0">
@@ -98,6 +101,14 @@
         <output id="total" aria-labelledby="total-heading" aria-live="polite">0 ₸</output>
       </div>
     </section>
+
+    <section class="card comment" aria-labelledby="comment-heading">
+      <h2 id="comment-heading"><label for="comment">Комментарий</label></h2>
+      <textarea id="comment" rows="3" placeholder="Сроки, условия оплаты"></textarea>
+      <p class="print-only print-value"></p>
+    </section>
+    <button class="print-button" id="print-estimate" type="button">Сохранить PDF</button>
+    <p class="print-only signature">Подпись ____________________</p>
   </main>
 
   <template id="item-template">
@@ -105,10 +116,12 @@
       <td class="name-cell" role="cell">
         <span class="mobile-label" aria-hidden="true">Наименование</span>
         <input class="item-name" type="text" aria-label="Наименование">
+        <span class="print-only print-value"></span>
       </td>
       <td role="cell">
         <span class="mobile-label" aria-hidden="true">Количество</span>
         <input class="quantity" type="text" inputmode="decimal" aria-label="Количество">
+        <span class="print-only print-value"></span>
       </td>
       <td role="cell">
         <span class="mobile-label" aria-hidden="true">Единица</span>
@@ -117,16 +130,18 @@
           <option>час</option>
           <option>услуга</option>
         </select>
+        <span class="print-only print-value"></span>
       </td>
       <td role="cell">
         <span class="mobile-label price-label" aria-hidden="true">Цена, ₸</span>
         <input class="price" type="text" inputmode="decimal" aria-labelledby="price-heading">
+        <span class="print-only print-value"></span>
       </td>
       <td class="sum-cell" role="cell">
         <span class="mobile-label" aria-hidden="true">Сумма</span>
         <span class="line-total">0 ₸</span>
       </td>
-      <td class="remove-cell" role="cell">
+      <td class="remove-cell screen-only" role="cell">
         <button class="remove-button" type="button" aria-label="Удалить позицию">✕</button>
       </td>
     </tr>

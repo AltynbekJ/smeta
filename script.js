@@ -77,6 +77,18 @@ function addItem(focusName = true) {
   }
 }
 
+function preparePrint() {
+  const estimateNumber = document.querySelector("#estimate-number").value.trim();
+  const date = dateInput.value.split("-").reverse().join(".");
+  document.querySelector("#print-title").textContent = `Смета № ${estimateNumber || "___"} от ${date || "___"}`;
+
+  for (const printValue of document.querySelectorAll(".print-value")) {
+    printValue.textContent = printValue.previousElementSibling.value;
+  }
+}
+
+document.querySelector("#print-estimate").addEventListener("click", () => window.print());
+window.addEventListener("beforeprint", preparePrint);
 addButton.addEventListener("click", () => addItem());
 discountRate.addEventListener("input", updateTotals);
 vatRate.addEventListener("input", updateTotals);
