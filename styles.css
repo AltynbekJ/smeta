@@ -67,12 +67,12 @@ h2 {
   gap: 16px;
 }
 
-.details label {
+.details label, .pricing label {
   display: grid;
   gap: 6px;
 }
 
-.details label, th, .mobile-label {
+.details label, .pricing label, th, .mobile-label {
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -180,14 +180,47 @@ button {
   background: var(--accent-hover);
 }
 
+.pricing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 440px;
+  margin-top: 20px;
+}
+
 .total {
+  border-color: #cce4d9;
+  background: var(--accent-light);
+}
+
+.summary {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.summary-row:not([hidden]), .total-payable {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 24px;
-  border-color: #cce4d9;
-  background: var(--accent-light);
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.total-payable {
+  padding-top: 14px;
+  border-top: 1px solid #cce4d9;
 }
 
 .total h2 {

@@ -3,8 +3,16 @@ const itemTemplate = document.querySelector("#item-template");
 const addButton = document.querySelector("#add-item");
 const total = document.querySelector("#total");
 const dateInput = document.querySelector("#estimate-date");
+const priceHeading = document.querySelector("#price-heading");
+const discountRate = document.querySelector("#discount-rate");
+const vatRate = document.querySelector("#vat-rate");
+const currency = document.querySelector("#currency");
+const subtotal = document.querySelector("#subtotal");
+const discountAmount = document.querySelector("#discount-amount");
+const discountedSubtotal = document.querySelector("#discounted-subtotal");
+const vatAmount = document.querySelector("#vat-amount");
 const moneyFormatter = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 0,
 });
 
 const today = new Date();
@@ -23,37 +31,45 @@ function readNumber(input) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function formatMoney(hundredths) {
-  return `${moneyFormatter.format(hundredths / 100)} ₸`;
+function formatMoney(amount) {
+  return `${moneyFormatter.format(amount || 0)} ${currency.value}`;
 }
 
-function toHundredths(amount) {
-  if (!Number.isFinite(amount)) {
-    return 0;
-  }
-
-  const [digits, exponent] = Math.abs(amount).toExponential().split("e");
-  const hundredths = Math.round(Number(`${digits}e${Number(exponent) + 2}`));
-  return hundredths && Number.isFinite(hundredths) ? Math.sign(amount) * hundredths : 0;
+function roundMoney(amount) {
+  return Number.isFinite(amount) ? Math.sign(amount) * Math.round(Math.abs(amount)) : 0;
 }
 
 function updateTotals() {
-  let totalHundredths = 0;
+  let itemSum = 0;
 
   for (const row of rows.rows) {
     const quantity = readNumber(row.querySelector(".quantity"));
     const price = readNumber(row.querySelector(".price"));
-    const lineHundredths = toHundredths(quantity * price);
+    const lineAmount = roundMoney(quantity * price);
 
-    row.querySelector(".line-total").textContent = formatMoney(lineHundredths);
-    totalHundredths += lineHundredths;
+    row.querySelector(".line-total").textContent = formatMoney(lineAmount);
+    itemSum += lineAmount;
   }
 
-  total.textContent = formatMoney(Number.isFinite(totalHundredths) ? totalHundredths : 0);
+  const base = roundMoney(itemSum);
+  const discount = roundMoney(base * readNumber(discountRate) / 100);
+  const afterDiscount = roundMoney(base - discount);
+  const vat = roundMoney(afterDiscount * readNumber(vatRate) / 100);
+
+  subtotal.textContent = formatMoney(base);
+  discountAmount.textContent = formatMoney(-discount);
+  discountAmount.parentElement.hidden = discount === 0;
+  discountedSubtotal.textContent = formatMoney(afterDiscount);
+  discountedSubtotal.parentElement.hidden = discount === 0 || afterDiscount === 0;
+  vatAmount.textContent = formatMoney(vat);
+  vatAmount.parentElement.hidden = vat === 0;
+  total.textContent = formatMoney(roundMoney(afterDiscount + vat));
 }
 
 function addItem(focusName = true) {
   const row = itemTemplate.content.firstElementChild.cloneNode(true);
+  row.querySelector(".price-label").textContent = priceHeading.textContent;
+  row.querySelector(".line-total").textContent = formatMoney(0);
   rows.append(row);
 
   if (focusName) {
@@ -62,6 +78,15 @@ function addItem(focusName = true) {
 }
 
 addButton.addEventListener("click", () => addItem());
+discountRate.addEventListener("input", updateTotals);
+vatRate.addEventListener("input", updateTotals);
+currency.addEventListener("change", () => {
+  priceHeading.textContent = `Цена, ${currency.value}`;
+  for (const row of rows.rows) {
+    row.querySelector(".price-label").textContent = priceHeading.textContent;
+  }
+  updateTotals();
+});
 
 rows.addEventListener("input", (event) => {
   if (event.target.matches(".quantity, .price")) {
