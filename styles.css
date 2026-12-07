@@ -67,7 +67,7 @@ h2 {
   gap: 16px;
 }
 
-.details label, .pricing label {
+.details label, .pricing > label, .discount-control {
   display: grid;
   gap: 6px;
 }
@@ -262,8 +262,29 @@ textarea {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  max-width: 440px;
   margin-top: 20px;
+}
+
+.pricing > label, .discount-control {
+  align-content: start;
+}
+
+.pricing-heading {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.discount-heading {
+  gap: 6px;
+}
+
+.discount-heading select {
+  width: 52px;
+  padding: 4px 6px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .total {
@@ -369,6 +390,18 @@ textarea {
 @media screen and (max-width: 420px) {
   .details {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pricing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .discount-control {
+    grid-column: 1 / -1;
+  }
+
+  .pricing > label .pricing-heading {
+    min-height: 0;
   }
 }
 

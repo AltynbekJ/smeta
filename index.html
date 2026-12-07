@@ -58,18 +58,24 @@
       </table>
       <button class="add-button" id="add-item" type="button">+ Добавить позицию</button>
       <div class="pricing screen-only">
-        <label>
-          Скидка, %
+        <div class="discount-control">
+          <div class="pricing-heading discount-heading">
+            <label for="discount-rate">Скидка</label>
+            <select id="discount-mode" aria-label="Тип скидки">
+              <option value="percent" aria-label="Процент">%</option>
+              <option value="fixed" aria-label="Фиксированная сумма">₸</option>
+            </select>
+          </div>
           <input id="discount-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-describedby="discount-rate-error">
           <span class="field-error screen-only" id="discount-rate-error" aria-live="polite"></span>
-        </label>
+        </div>
         <label>
-          НДС, %
-          <input id="vat-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-describedby="vat-rate-error">
+          <span class="pricing-heading">НДС, %</span>
+          <input id="vat-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="16" aria-describedby="vat-rate-error">
           <span class="field-error screen-only" id="vat-rate-error" aria-live="polite"></span>
         </label>
         <label>
-          Валюта
+          <span class="pricing-heading">Валюта</span>
           <select id="currency">
             <option value="₸">₸</option>
             <option value="₽">₽</option>

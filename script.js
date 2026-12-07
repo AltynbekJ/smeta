@@ -5,6 +5,8 @@ const total = document.querySelector("#total");
 const dateInput = document.querySelector("#estimate-date");
 const priceHeading = document.querySelector("#price-heading");
 const discountRate = document.querySelector("#discount-rate");
+const discountMode = document.querySelector("#discount-mode");
+const fixedDiscountOption = discountMode.querySelector('[value="fixed"]');
 const vatRate = document.querySelector("#vat-rate");
 const currency = document.querySelector("#currency");
 const subtotal = document.querySelector("#subtotal");
@@ -23,7 +25,7 @@ const digitValues = new WeakMap();
 const nonDigit = /[^0-9]/;
 const draftFields = [
   sender, document.querySelector("#recipient"), estimateNumber, dateInput,
-  discountRate, vatRate, currency, document.querySelector("#comment"),
+  discountRate, discountMode, vatRate, currency, document.querySelector("#comment"),
 ];
 const itemFields = {
   name: ".item-name",
@@ -86,7 +88,9 @@ function updateTotals() {
   }
 
   const base = roundMoney(itemSum);
-  const discount = roundMoney(base * readNumber(discountRate) / 100);
+  const discountValue = readNumber(discountRate);
+  const fixedDiscount = discountMode.value === "fixed";
+  const discount = fixedDiscount ? discountValue : roundMoney(base * discountValue / 100);
   const afterDiscount = roundMoney(base - discount);
   const vat = roundMoney(afterDiscount * readNumber(vatRate) / 100);
 
@@ -166,6 +170,7 @@ function readDraft() {
 }
 
 function updateCurrency() {
+  fixedDiscountOption.textContent = currency.value;
   priceHeading.textContent = `Цена, ${currency.value}`;
   for (const row of rows.rows) {
     row.querySelector(".price-label").textContent = priceHeading.textContent;
@@ -285,6 +290,7 @@ document.querySelector("#new-estimate").addEventListener("click", newEstimate);
 window.addEventListener("beforeprint", preparePrint);
 addButton.addEventListener("click", addPosition);
 discountRate.addEventListener("input", updateTotals);
+discountMode.addEventListener("change", updateTotals);
 vatRate.addEventListener("input", updateTotals);
 currency.addEventListener("change", updateCurrency);
 
