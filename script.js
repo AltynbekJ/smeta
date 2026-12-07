@@ -9,6 +9,11 @@ const discountMode = document.querySelector("#discount-mode");
 const fixedDiscountOption = discountMode.querySelector('[value="fixed"]');
 const vatRate = document.querySelector("#vat-rate");
 const currency = document.querySelector("#currency");
+const conversionCurrency = document.querySelector("#conversion-currency");
+const convertedTotal = document.querySelector("#converted-total");
+const rateDialog = document.querySelector("#rate-dialog");
+const rateInputs = [...rateDialog.querySelectorAll("[data-rate-currency]")];
+const rateDisplays = document.querySelectorAll("[data-rate-display]");
 const subtotal = document.querySelector("#subtotal");
 const discountAmount = document.querySelector("#discount-amount");
 const discountedSubtotal = document.querySelector("#discounted-subtotal");
@@ -21,11 +26,13 @@ const copyStatus = document.querySelector("#copy-status");
 const copyFallback = document.querySelector("#copy-fallback");
 const copyText = document.querySelector("#copy-text");
 const draftKey = "smeta-draft";
-const digitValues = new WeakMap();
-const nonDigit = /[^0-9]/;
+const numericValues = new WeakMap();
+for (const option of currency.options) {
+  conversionCurrency.append(option.cloneNode(true));
+}
 const draftFields = [
   sender, document.querySelector("#recipient"), estimateNumber, dateInput,
-  discountRate, discountMode, vatRate, currency, document.querySelector("#comment"),
+  discountRate, discountMode, vatRate, currency, conversionCurrency, document.querySelector("#comment"),
 ];
 const itemFields = {
   name: ".item-name",
@@ -34,11 +41,14 @@ const itemFields = {
   price: ".price",
 };
 const moneyFormatter = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 const unitFormatter = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 20,
+  maximumFractionDigits: 2,
 });
+let exchangeRates = {};
+let totalHundredths = 0;
 let copyTimer;
 let copyRequest = 0;
 let itemId = 0;
@@ -53,46 +63,88 @@ function currentDate() {
 const defaultFields = Object.fromEntries(draftFields.map(field => [field.id, field.value]));
 defaultFields[dateInput.id] = currentDate();
 
-function readNumber(input) {
-  const number = input.validity.patternMismatch ? 0 : Number(input.value);
-  return Number.isFinite(number) ? number : 0;
+function readHundredths(input) {
+  if (input.validity.patternMismatch) {
+    return 0;
+  }
+  return roundHundredths(Number(input.value.replace(",", ".")) * 100);
 }
 
-function showDigitError(input, rejected) {
+function showNumberError(input, rejected) {
   const error = input.parentElement.querySelector(".field-error");
-  const message = rejected ? "Можно вводить только цифры" : "";
+  const description = input.inputMode === "decimal"
+    ? "Введите число с точностью до двух знаков после запятой"
+    : "Можно вводить только цифры";
+  const message = rejected ? description : "";
 
   if (error.textContent !== message) {
     error.textContent = message;
   }
 }
 
-function formatMoney(amount) {
-  return `${moneyFormatter.format(amount || 0)} ${currency.value}`;
+function matchesNumberPattern(input, value) {
+  return new RegExp(`^(?:${input.pattern})$`).test(value) && !/[\r\n]/.test(value);
 }
 
-function roundMoney(amount) {
+function formatMoney(hundredths, symbol = currency.value) {
+  return `${moneyFormatter.format((hundredths || 0) / 100)} ${symbol}`;
+}
+
+function roundHundredths(amount) {
   return Number.isFinite(amount) ? Math.sign(amount) * Math.round(Math.abs(amount)) : 0;
+}
+
+function rateInTenge(symbol) {
+  if (symbol === "₸") {
+    return 100;
+  }
+  const value = exchangeRates[symbol];
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+function updateConversion() {
+  const target = conversionCurrency.value;
+  if (!target) {
+    convertedTotal.textContent = "";
+    return;
+  }
+
+  const source = currency.value;
+  const missing = [source, target].filter(symbol => !rateInTenge(symbol));
+  if (missing.length) {
+    convertedTotal.textContent = `Укажите курс для ${missing.join(" и ")}.`;
+    return;
+  }
+
+  const converted = roundHundredths(totalHundredths * rateInTenge(source) / rateInTenge(target));
+  convertedTotal.textContent = formatMoney(converted, target);
+}
+
+function updateRateDisplays() {
+  for (const display of rateDisplays) {
+    const rate = rateInTenge(display.dataset.rateDisplay);
+    display.textContent = rate ? `= ${formatMoney(rate, "₸")}` : "· курс не задан";
+  }
 }
 
 function updateTotals() {
   let itemSum = 0;
 
   for (const row of rows.rows) {
-    const quantity = readNumber(row.querySelector(".quantity"));
-    const price = readNumber(row.querySelector(".price"));
-    const lineAmount = roundMoney(quantity * price);
+    const quantity = readHundredths(row.querySelector(".quantity"));
+    const price = readHundredths(row.querySelector(".price"));
+    const lineAmount = roundHundredths(quantity * price / 100);
 
     row.querySelector(".line-total").textContent = formatMoney(lineAmount);
     itemSum += lineAmount;
   }
 
-  const base = roundMoney(itemSum);
-  const discountValue = readNumber(discountRate);
+  const base = roundHundredths(itemSum);
+  const discountValue = readHundredths(discountRate);
   const fixedDiscount = discountMode.value === "fixed";
-  const discount = fixedDiscount ? discountValue : roundMoney(base * discountValue / 100);
-  const afterDiscount = roundMoney(base - discount);
-  const vat = roundMoney(afterDiscount * readNumber(vatRate) / 100);
+  const discount = fixedDiscount ? discountValue : roundHundredths(base * discountValue / 10000);
+  const afterDiscount = roundHundredths(base - discount);
+  const vat = roundHundredths(afterDiscount * readHundredths(vatRate) / 10000);
 
   subtotal.textContent = formatMoney(base);
   discountAmount.textContent = formatMoney(-discount);
@@ -101,7 +153,9 @@ function updateTotals() {
   discountedSubtotal.parentElement.hidden = discount === 0 || afterDiscount === 0;
   vatAmount.textContent = formatMoney(vat);
   vatAmount.parentElement.hidden = vat === 0;
-  total.textContent = formatMoney(roundMoney(afterDiscount + vat));
+  totalHundredths = roundHundredths(afterDiscount + vat);
+  total.textContent = formatMoney(totalHundredths);
+  updateConversion();
 }
 
 function setFieldValue(field, value, legacy = false) {
@@ -118,7 +172,7 @@ function setFieldValue(field, value, legacy = false) {
         value = trimmed.replace(/[ \u00a0\u202f]/g, "");
       }
     }
-    field.value = nonDigit.test(value) ? "" : value;
+    field.value = matchesNumberPattern(field, value) ? value : "";
   }
 }
 
@@ -132,7 +186,7 @@ function addItem(item = {}, legacy = false) {
       const error = field.parentElement.querySelector(".field-error");
       error.id = `item-${itemId}-${key}-error`;
       field.setAttribute("aria-describedby", error.id);
-      digitValues.set(field, field.value);
+      numericValues.set(field, field.value);
     }
   }
   row.querySelector(".price-label").textContent = priceHeading.textContent;
@@ -153,7 +207,7 @@ function saveDraft() {
   ));
 
   try {
-    localStorage.setItem(draftKey, JSON.stringify({ version: 2, fields, items }));
+    localStorage.setItem(draftKey, JSON.stringify({ version: 2, fields, items, exchangeRates }));
     draftStatus.textContent = "";
   } catch {
     draftStatus.textContent = "Браузер не смог сохранить черновик.";
@@ -170,6 +224,12 @@ function readDraft() {
 }
 
 function updateCurrency() {
+  for (const option of conversionCurrency.options) {
+    option.disabled = option.value === currency.value;
+  }
+  if (conversionCurrency.value === currency.value) {
+    conversionCurrency.value = "";
+  }
   fixedDiscountOption.textContent = currency.value;
   priceHeading.textContent = `Цена, ${currency.value}`;
   for (const row of rows.rows) {
@@ -184,8 +244,8 @@ function loadDraft(draft) {
     setFieldValue(field, defaultFields[field.id]);
     setFieldValue(field, draft?.fields?.[field.id], legacy);
     if (field.matches("input[pattern]")) {
-      digitValues.set(field, field.value);
-      showDigitError(field, false);
+      numericValues.set(field, field.value);
+      showNumberError(field, false);
     }
   }
   rows.replaceChildren();
@@ -221,11 +281,11 @@ function whatsappText() {
       continue;
     }
 
-    const quantity = unitFormatter.format(readNumber(quantityInput));
+    const quantity = unitFormatter.format(readHundredths(quantityInput) / 100);
     const unit = row.querySelector("select").value;
-    const price = unitFormatter.format(readNumber(priceInput));
+    const price = formatMoney(readHundredths(priceInput));
     const amount = row.querySelector(".line-total").textContent;
-    lines.push(`• ${name || `Позиция ${index + 1}`} — ${quantity} ${unit} × ${price} ${currency.value} = ${amount}`);
+    lines.push(`• ${name || `Позиция ${index + 1}`} — ${quantity} ${unit} × ${price} = ${amount}`);
   }
 
   if (!discountAmount.parentElement.hidden) {
@@ -293,41 +353,65 @@ discountRate.addEventListener("input", updateTotals);
 discountMode.addEventListener("change", updateTotals);
 vatRate.addEventListener("input", updateTotals);
 currency.addEventListener("change", updateCurrency);
+conversionCurrency.addEventListener("change", updateConversion);
 
-function blockNonDigitInput(event) {
+document.querySelector("#edit-rates").addEventListener("click", () => {
+  for (const input of rateInputs) {
+    const rate = rateInTenge(input.dataset.rateCurrency);
+    input.value = rate ? String(rate / 100).replace(".", ",") : "";
+    numericValues.set(input, input.value);
+    showNumberError(input, false);
+  }
+  rateDialog.showModal();
+});
+document.querySelector("#cancel-rates").addEventListener("click", () => rateDialog.close());
+document.querySelector("#rate-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  exchangeRates = Object.fromEntries(rateInputs.map(input => [
+    input.dataset.rateCurrency, readHundredths(input),
+  ]));
+  updateRateDisplays();
+  updateConversion();
+  saveDraft();
+  rateDialog.close();
+});
+
+function blockInvalidNumberInput(event) {
   const field = event.target;
-  if (!digitValues.has(field) || !event.cancelable) {
+  if (!numericValues.has(field) || !event.cancelable) {
     return;
   }
 
   const text = event.data ?? event.dataTransfer?.getData("text/plain") ??
     event.clipboardData?.getData("text/plain") ?? "";
-  if (nonDigit.test(text)) {
+  const proposed = field.value.slice(0, field.selectionStart) +
+    text + field.value.slice(field.selectionEnd);
+  if (text && !matchesNumberPattern(field, proposed)) {
     event.preventDefault();
-    showDigitError(field, true);
+    showNumberError(field, true);
   }
 }
 
-estimate.addEventListener("beforeinput", blockNonDigitInput);
-estimate.addEventListener("paste", blockNonDigitInput);
+estimate.addEventListener("beforeinput", blockInvalidNumberInput);
+estimate.addEventListener("paste", blockInvalidNumberInput);
 // Restore the value before totals and autosave see a non-cancelable edit.
 estimate.addEventListener("input", (event) => {
   const field = event.target;
-  if (!digitValues.has(field)) {
+  if (!numericValues.has(field)) {
     return;
   }
 
-  const rejected = nonDigit.test(field.value);
+  const rejected = field.validity.patternMismatch;
   if (rejected) {
-    field.value = digitValues.get(field);
+    field.value = numericValues.get(field);
   } else {
-    digitValues.set(field, field.value);
+    numericValues.set(field, field.value);
   }
-  showDigitError(field, rejected);
+  showNumberError(field, rejected);
 }, true);
 
 estimate.addEventListener("input", (event) => {
-  if (event.target.matches("input, textarea:not([readonly])")) {
+  if (draftFields.includes(event.target) || rows.contains(event.target)) {
     saveDraft();
   }
 });
@@ -368,4 +452,7 @@ rows.addEventListener("click", (event) => {
   nextControl.focus();
 });
 
-loadDraft(readDraft());
+const savedDraft = readDraft();
+exchangeRates = savedDraft?.exchangeRates ?? {};
+updateRateDisplays();
+loadDraft(savedDraft);

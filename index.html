@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f6f5">
+  <meta name="theme-color" content="#eef2f7">
   <title>Смета за 5 минут</title>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
@@ -66,12 +66,12 @@
               <option value="fixed" aria-label="Фиксированная сумма">₸</option>
             </select>
           </div>
-          <input id="discount-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-describedby="discount-rate-error">
+          <input id="discount-rate" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" value="0" aria-describedby="discount-rate-error">
           <span class="field-error screen-only" id="discount-rate-error" aria-live="polite"></span>
         </div>
         <label>
           <span class="pricing-heading">НДС, %</span>
-          <input id="vat-rate" type="text" inputmode="numeric" pattern="[0-9]*" value="16" aria-describedby="vat-rate-error">
+          <input id="vat-rate" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" value="16" aria-describedby="vat-rate-error">
           <span class="field-error screen-only" id="vat-rate-error" aria-live="polite"></span>
         </label>
         <label>
@@ -90,7 +90,7 @@
       <dl class="summary">
         <div class="summary-row">
           <dt>Сумма</dt>
-          <dd id="subtotal">0 ₸</dd>
+          <dd id="subtotal">0,00 ₸</dd>
         </div>
         <div class="summary-row" hidden>
           <dt>Скидка</dt>
@@ -107,7 +107,25 @@
       </dl>
       <div class="total-payable">
         <h2 id="total-heading">Итого к оплате</h2>
-        <output id="total" aria-labelledby="total-heading" aria-live="polite">0 ₸</output>
+        <output id="total" aria-labelledby="total-heading" aria-live="polite">0,00 ₸</output>
+      </div>
+      <div class="conversion screen-only">
+        <div class="conversion-line">
+          <label for="conversion-currency">Итого в другой валюте</label>
+          <select id="conversion-currency">
+            <option value="">Выберите валюту</option>
+          </select>
+          <output id="converted-total" for="conversion-currency" aria-label="Пересчитанный итог"></output>
+        </div>
+        <div class="rate-heading">
+          <h3>Курсы к тенге</h3>
+          <button id="edit-rates" class="rate-button" type="button" aria-haspopup="dialog">Изменить курсы</button>
+        </div>
+        <ul class="rate-list">
+          <li>1 ₽ <span data-rate-display="₽">· курс не задан</span></li>
+          <li>1 $ <span data-rate-display="$">· курс не задан</span></li>
+          <li>1 € <span data-rate-display="€">· курс не задан</span></li>
+        </ul>
       </div>
     </section>
 
@@ -116,7 +134,7 @@
       <textarea id="comment" rows="3" placeholder="Сроки, условия оплаты"></textarea>
       <p class="print-only print-value"></p>
     </section>
-    <div class="screen-only">
+    <div class="estimate-actions screen-only">
       <div class="actions">
         <button class="print-button" id="print-estimate" type="button">Сохранить PDF</button>
         <button id="copy-estimate" type="button">Скопировать для WhatsApp</button>
@@ -130,6 +148,33 @@
       </div>
     </div>
     <p class="print-only signature">Подпись ____________________</p>
+    <dialog id="rate-dialog" class="rate-dialog screen-only" aria-labelledby="rate-dialog-heading">
+      <form id="rate-form">
+        <h2 id="rate-dialog-heading">Курсы к тенге</h2>
+        <p class="rate-hint">Укажите стоимость одной единицы валюты в тенге. Пустое поле или 0 оставляет курс незаданным.</p>
+        <div class="rate-fields">
+          <label>
+            1 ₽ в тенге
+            <input id="rate-rub" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" data-rate-currency="₽" aria-describedby="rate-rub-error" autofocus>
+            <span class="field-error" id="rate-rub-error" aria-live="polite"></span>
+          </label>
+          <label>
+            1 $ в тенге
+            <input id="rate-usd" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" data-rate-currency="$" aria-describedby="rate-usd-error">
+            <span class="field-error" id="rate-usd-error" aria-live="polite"></span>
+          </label>
+          <label>
+            1 € в тенге
+            <input id="rate-eur" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" data-rate-currency="€" aria-describedby="rate-eur-error">
+            <span class="field-error" id="rate-eur-error" aria-live="polite"></span>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="print-button" type="submit">Применить</button>
+          <button id="cancel-rates" type="button">Отмена</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <template id="item-template">
@@ -141,7 +186,7 @@
       </td>
       <td role="cell">
         <span class="mobile-label" aria-hidden="true">Количество</span>
-        <input class="quantity" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Количество">
+        <input class="quantity" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" aria-label="Количество">
         <span class="print-only print-value"></span>
         <span class="field-error screen-only" aria-live="polite"></span>
       </td>
@@ -156,13 +201,13 @@
       </td>
       <td role="cell">
         <span class="mobile-label price-label" aria-hidden="true">Цена, ₸</span>
-        <input class="price" type="text" inputmode="numeric" pattern="[0-9]*" aria-labelledby="price-heading">
+        <input class="price" type="text" inputmode="decimal" pattern="[0-9]*(?:[.,][0-9]{0,2})?" aria-labelledby="price-heading">
         <span class="print-only print-value"></span>
         <span class="field-error screen-only" aria-live="polite"></span>
       </td>
       <td class="sum-cell" role="cell">
         <span class="mobile-label" aria-hidden="true">Сумма</span>
-        <span class="line-total">0 ₸</span>
+        <span class="line-total">0,00 ₸</span>
       </td>
       <td class="remove-cell screen-only" role="cell">
         <button class="remove-button" type="button" aria-label="Удалить позицию">✕</button>
