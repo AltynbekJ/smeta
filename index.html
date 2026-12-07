@@ -107,7 +107,19 @@
       <textarea id="comment" rows="3" placeholder="Сроки, условия оплаты"></textarea>
       <p class="print-only print-value"></p>
     </section>
-    <button class="print-button" id="print-estimate" type="button">Сохранить PDF</button>
+    <div class="screen-only">
+      <div class="actions">
+        <button class="print-button" id="print-estimate" type="button">Сохранить PDF</button>
+        <button id="copy-estimate" type="button">Скопировать для WhatsApp</button>
+        <button id="new-estimate" type="button">Новая смета</button>
+        <span class="action-status" id="copy-status" role="status"></span>
+      </div>
+      <p class="action-status" id="draft-status" role="status"></p>
+      <div class="copy-fallback" id="copy-fallback" hidden>
+        <label for="copy-text">Скопируйте текст сметы вручную</label>
+        <textarea id="copy-text" rows="6" readonly></textarea>
+      </div>
+    </div>
     <p class="print-only signature">Подпись ____________________</p>
   </main>
 

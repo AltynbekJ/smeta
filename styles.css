@@ -189,6 +189,43 @@ textarea {
   background: var(--accent-hover);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.actions button {
+  margin: 0;
+}
+
+.actions button:not(.print-button) {
+  padding: 8px 15px;
+  background: #fff;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.actions button:not(.print-button):hover {
+  background: var(--accent-light);
+}
+
+.action-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+#draft-status:not(:empty), .copy-fallback {
+  margin-top: 12px;
+}
+
+.copy-fallback label {
+  display: block;
+  margin-bottom: 6px;
+}
+
 .pricing {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
